@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DNS — Domain Name System</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --sidebar-bg: #161b22;
+      --card-bg: #1c2128;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent2: #3fb950;
+      --accent3: #d2a8ff;
+      --accent4: #ffa657;
+      --text: #c9d1d9;
+      --text-dim: #8b949e;
+      --text-bright: #e6edf3;
+      --highlight: #388bfd26;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ===== SIDEBAR ===== */
+    #sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 0;
+    }
+
+    #sidebar .logo {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    #sidebar .logo h1 {
+      font-size: 1.3rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    #sidebar .logo p {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    #sidebar nav ul {
+      list-style: none;
+    }
+
+    #sidebar nav ul li a {
+      display: block;
+      padding: 8px 20px;
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-left: 3px solid transparent;
+      transition: all 0.2s;
+    }
+
+    #sidebar nav ul li a:hover,
+    #sidebar nav ul li a.active {
+      color: var(--accent);
+      background: var(--highlight);
+      border-left-color: var(--accent);
+    }
+
+    #sidebar nav .section-label {
+      padding: 14px 20px 6px;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    /* ===== MAIN ===== */
+    #main {
+      flex: 1;
+      max-width: 860px;
+      padding: 48px 52px;
+      overflow-y: auto;
+    }
+
+    section {
+      margin-bottom: 72px;
+      scroll-margin-top: 32px;
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      text-align: center;
+      padding: 48px 0 56px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 64px;
+    }
+
+    .hero .badge {
+      display: inline-block;
+      background: var(--highlight);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 0.75rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    .hero h1 {
+      font-size: 2.8rem;
+      color: var(--text-bright);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 span { color: var(--accent); }
+
+    .hero p {
+      font-size: 1.05rem;
+      color: var(--text-dim);
+      max-width: 560px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* ===== HEADINGS ===== */
+    h2 {
+      font-size: 1.55rem;
+      color: var(--text-bright);
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 .icon {
+      width: 32px;
+      height: 32px;
+      background: var(--highlight);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      color: var(--accent3);
+      margin: 28px 0 10px;
+      font-weight: 600;
+    }
+
+    .section-intro {
+      color: var(--text-dim);
+      font-size: 0.88rem;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    p {
+      line-height: 1.8;
+      color: var(--text);
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-bright);
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.88rem;
+      color: var(--text-dim);
+      margin-bottom: 0;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    /* ===== CALLOUT ===== */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--highlight);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 18px 0;
+      font-size: 0.9rem;
+    }
+
+    .callout.green { border-color: var(--accent2); background: #3fb95015; }
+    .callout.orange { border-color: var(--accent4); background: #ffa65715; }
+    .callout.purple { border-color: var(--accent3); background: #d2a8ff15; }
+
+    .callout strong { color: var(--accent); }
+    .callout.green strong { color: var(--accent2); }
+    .callout.orange strong { color: var(--accent4); }
+    .callout.purple strong { color: var(--accent3); }
+
+    /* ===== TIMELINE ===== */
+    .timeline {
+      position: relative;
+      padding-left: 28px;
+      margin-top: 16px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 22px;
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -24px;
+      top: 6px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+    }
+
+    .timeline-year {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .timeline-text {
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ===== TABLE ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 0.88rem;
+    }
+
+    th {
+      background: var(--card-bg);
+      color: var(--accent);
+      text-align: left;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td { background: #ffffff05; }
+
+    td code {
+      background: var(--card-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--accent2);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.85em;
+    }
+
+    /* ===== ANALOGY BOX ===== */
+    .analogy {
+      background: linear-gradient(135deg, #1c2128, #161b22);
+      border: 1px solid var(--accent3);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin: 20px 0;
+    }
+
+    .analogy-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent3);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .analogy p { color: var(--text); font-size: 0.9rem; margin: 0; }
+
+    /* ===== FLOW ===== */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+
+    .flow-step {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      color: var(--text-bright);
+      text-align: center;
+      min-width: 90px;
+    }
+
+    .flow-step.highlight { border-color: var(--accent); color: var(--accent); }
+    .flow-arrow { color: var(--accent); font-size: 1.1rem; font-weight: bold; }
+
+    /* ===== CODE BLOCK ===== */
+    .code-block {
+      background: #010409;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.82rem;
+      color: var(--accent2);
+      margin: 16px 0;
+      overflow-x: auto;
+      line-height: 1.6;
+    }
+
+    .code-block .comment { color: var(--text-dim); }
+
+    /* ===== ROOT SERVERS ===== */
+    .root-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .root-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .root-card .letter {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .root-card .name {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+      word-break: break-all;
+    }
+
+    /* ===== SCROLL ===== */
+    #sidebar::-webkit-scrollbar { width: 4px; }
+    #sidebar::-webkit-scrollbar-track { background: transparent; }
+    #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      #sidebar { display: none; }
+      #main { padding: 24px 20px; }
+      .card-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="logo">
+    <h1>DNS</h1>
+    <p>Domain Name System</p>
+  </div>
+  <nav>
+    <div class="section-label">Introdução</div>
+    <ul>
+      <li><a href="#intro">O que é o DNS?</a></li>
+      <li><a href="#historia">História do DNS</a></li>
+      <li><a href="#definicao">Como o DNS funciona</a></li>
+    </ul>
+    <div class="section-label">Estrutura</div>
+    <ul>
+      <li><a href="#hierarquia">Hierarquia de Nomes</a></li>
+      <li><a href="#delegacao">Delegação e Zonas</a></li>
+      <li><a href="#alias">Alias DNS</a></li>
+      <li><a href="#tld">Top-Level Domains</a></li>
+    </ul>
+    <div class="section-label">Funcionamento</div>
+    <ul>
+      <li><a href="#resolucao">Resolução de Nomes</a></li>
+      <li><a href="#reversa">Pesquisa Reversa</a></li>
+      <li><a href="#recursiva">Pesquisa Recursiva</a></li>
+      <li><a href="#iterativa">Pesquisa Iterativa</a></li>
+    </ul>
+    <div class="section-label">Servidores</div>
+    <ul>
+      <li><a href="#primario">Servidor Primário</a></li>
+      <li><a href="#secundario">Servidor Secundário</a></li>
+      <li><a href="#forwarders">Encaminhadores</a></li>
+      <li><a href="#root">Root Servers</a></li>
+    </ul>
+  </nav>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main id="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="badge">Capítulo 5</div>
+    <h1>Servidor <span>DNS</span></h1>
+    <p>Entenda como a Internet traduz nomes como <em>google.com</em> para endereços IP — de forma simples e visual.</p>
+  </div>
+
+  <!-- 1. O QUE É O DNS -->
+  <section id="intro">
+    <h2><span class="icon">🌐</span> O que é o DNS?</h2>
+    <p class="section-intro">A tecnologia que torna a Internet fácil de usar</p>
+
+    <p>Imagine se, para acessar o Google, você tivesse que digitar <strong>142.250.79.100</strong> em vez de <em>google.com</em>. Seria quase impossível memorizar o endereço de cada site que você usa.</p>
+
+    <p>É aí que entra o <strong>DNS (Domain Name System)</strong> — o sistema que traduz nomes amigáveis para os endereços numéricos que os computadores entendem.</p>
+
+    <div class="analogy">
+      <div class="analogy-label">Analogia do dia a dia</div>
+      <p>Pense no DNS como a <strong>lista telefônica da Internet</strong>. Em vez de decorar o número de cada pessoa, você busca o nome e ela te dá o número. O DNS faz exatamente isso: você digita o nome do site, ele devolve o endereço IP.</p>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step highlight">Você digita<br/>google.com</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">DNS traduz</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">142.250.79.100</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight">Site abre!</div>
+    </div>
+  </section>
+
+  <!-- 2. HISTÓRIA -->
+  <section id="historia">
+    <h2><span class="icon">📜</span> História do DNS</h2>
+    <p class="section-intro">Como surgiu a necessidade de um sistema de nomes</p>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-year">Anos 1970</div>
+        <div class="timeline-text">A ARPAnet era uma rede pequena com poucas centenas de computadores. Um arquivo simples chamado <code>hosts.txt</code> mapeava os nomes para os endereços IP de cada computador da rede.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-year">O arquivo hosts.txt</div>
+        <div class="timeline-text">Era mantido pelo SRI-NIC (Stanford Research Institute). Os administradores enviavam suas alterações à NIC, e periodicamente o arquivo atualizado era distribuído para toda a rede via FTP. Até hoje existe um arquivo <code>hosts</code> no Windows e Linux — herdeiro direto desse sistema.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-year">O problema do crescimento</div>
+        <div class="timeline-text">Com o crescimento explosivo da ARPAnet, o método virou um caos. Três problemas principais surgiram:</div>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">🚦 Tráfego e Carga</div>
+        <p>A rede ficou congestionada com a troca constante do arquivo <code>hosts.txt</code>. Centenas de servidores precisavam baixar o arquivo atualizado o tempo todo.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">💥 Colisão de Nomes</div>
+        <p>O arquivo não garantia unicidade. Dois computadores em redes diferentes poderiam ter o mesmo nome — gerando conflitos e confusão.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🔄 Consistência</div>
+        <p>Manter o arquivo atualizado em toda a rede era quase impossível. No momento em que era atualizado, já estava desatualizado em algum lugar.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">💡 A Solução</div>
+        <p>Em 1983, Paul Mockapetris (USC) criou a arquitetura do DNS — um sistema distribuído, hierárquico e escalável que resolveu todos esses problemas.</p>
+      </div>
+    </div>
+
+    <div class="callout green">
+      <strong>Curiosidade:</strong> Em 1984, foram lançadas as RFCs 882 e 883, depois substituídas pelas RFCs 1034 e 1035, que descrevem o DNS como ele funciona até hoje.
+    </div>
+  </section>
+
+  <!-- 3. DEFINIÇÃO -->
+  <section id="definicao">
+    <h2><span class="icon">⚙️</span> Como o DNS funciona</h2>
+    <p class="section-intro">Nameservers e Resolvers — os dois lados do DNS</p>
+
+    <p>O DNS é um <strong>banco de dados distribuído</strong>. Isso significa que nenhum servidor único tem todas as informações — elas ficam espalhadas em milhares de servidores pelo mundo, cada um responsável por uma parte.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">🖥️ Nameserver (Servidor de Nomes)</div>
+        <p>É o servidor que <strong>tem as respostas</strong>. Cada nameserver é autoridade sobre um domínio específico e mantém o banco de dados desse domínio. Quando alguém pergunta "qual o IP de google.com?", é o nameserver do Google que responde.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🔍 Resolver (Resolvedor)</div>
+        <p>É o software que fica <strong>no seu computador</strong> (no navegador, no cliente de email, etc.). Quando você digita um endereço, o resolver é quem vai perguntar ao nameserver. Ele é o "intermediário" entre você e os servidores DNS.</p>
+      </div>
+    </div>
+
+    <div class="callout orange">
+      <strong>Dica:</strong> Nos sistemas Windows, o arquivo <code>hosts</code> fica em <code>C:\Windows\System32\drivers\etc\hosts</code>. No Linux, fica em <code>/etc/hosts</code>. Ele ainda é consultado antes do DNS!
+    </div>
+  </section>
+
+  <!-- 4. HIERARQUIA -->
+  <section id="hierarquia">
+    <h2><span class="icon">🌳</span> Hierarquia de Nomes</h2>
+    <p class="section-intro">A árvore invertida que organiza todos os domínios do mundo</p>
+
+    <p>O DNS organiza os nomes em uma <strong>estrutura de árvore invertida</strong> — como a raiz de uma árvore no topo e os galhos crescendo para baixo. Cada ponto (.) em um endereço representa um nível dessa hierarquia.</p>
+
+    <div class="analogy">
+      <div class="analogy-label">Analogia com o sistema de arquivos</div>
+      <p>É como a estrutura de pastas do Linux. O caminho <code>/usr/local/bin</code> é lido da esquerda para a direita. Já no DNS, <code>novatec.com.br</code> é lido da <strong>direita para a esquerda</strong>: primeiro o país (<code>br</code>), depois o tipo (<code>com</code>), depois a empresa (<code>novatec</code>).</p>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step">. (raiz)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight">br</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight">com</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight">novatec</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">www</div>
+    </div>
+
+    <p>O endereço completo seria <strong>www.novatec.com.br.</strong> (com o ponto final representando a raiz). Na prática, esse ponto final é omitido, mas ele existe.</p>
+
+    <h3>Por que isso é importante?</h3>
+    <p>Essa estrutura garante que cada nome seja <strong>único no mundo inteiro</strong>. Duas organizações podem ter um subdomínio com o mesmo nome, mas o nome completo (incluindo todos os níveis) sempre será diferente.</p>
+  </section>
+
+  <!-- 5. DELEGAÇÃO E ZONAS -->
+  <section id="delegacao">
+    <h2><span class="icon">🗂️</span> Delegação e Zonas</h2>
+    <p class="section-intro">Como grandes domínios são divididos e gerenciados</p>
+
+    <h3>Delegação de Subdomínios</h3>
+    <p>Um domínio pode ser <strong>"quebrado"</strong> em pedaços menores chamados subdomínios e cada pedaço pode ser delegado para uma organização diferente cuidar.</p>
+
+    <div class="callout">
+      <strong>Exemplo real:</strong> O domínio <code>sp.gov.br</code> é gerenciado pelo Governo do Estado de São Paulo. O estado pode criar subdomínios como <code>jandira.sp.gov.br</code> e delegar o controle desse subdomínio para a prefeitura de Jandira. A prefeitura passa a ser responsável por todos os nomes dentro de <code>jandira.sp.gov.br</code>, de forma completamente independente.
+    </div>
+
+    <h3>O que é uma Zona?</h3>
+    <p>Uma <strong>zona</strong> é o espaço de responsabilidade de um servidor DNS. É a parte da árvore de domínios que aquele servidor administra. Delegar uma zona significa transferir a responsabilidade de administração de uma parte do domínio para outra pessoa ou organização.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">📤 Delegar autoridade</div>
+        <p>É passar a responsabilidade de um domínio para outra pessoa. Quem delegou não precisa mais manter os registros daquela parte.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📁 Namespace</div>
+        <p>O espaço de nomes de uma zona contém todos os nomes que terminam com aquele domínio. Por exemplo, a zona <code>sp.gov.br</code> contém todos os nomes que terminam com <code>sp.gov.br</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. ALIAS -->
+  <section id="alias">
+    <h2><span class="icon">🔗</span> Alias DNS</h2>
+    <p class="section-intro">Múltiplos nomes para o mesmo servidor</p>
+
+    <p>Um servidor pode ter <strong>vários nomes</strong> apontando para ele. O nome "real" do servidor é chamado de <strong>nome canônico</strong>, e os outros nomes são chamados de <strong>aliases</strong> (apelidos).</p>
+
+    <div class="callout purple">
+      <strong>Exemplo:</strong> Um servidor com IP <code>10.10.10.100</code> pode responder por <code>www.dominio.com.br</code>, <code>ftp.dominio.com.br</code> e <code>email.dominio.com.br</code> ao mesmo tempo — um servidor só, vários serviços com nomes diferentes.
+    </div>
+
+    <p>Isso é muito útil para organizar os serviços de uma empresa. Em vez de ter servidores físicos separados para cada serviço, você pode usar um mesmo servidor com nomes diferentes para cada função.</p>
+  </section>
+
+  <!-- 7. TLD -->
+  <section id="tld">
+    <h2><span class="icon">🏷️</span> Top-Level Domains (TLD)</h2>
+    <p class="section-intro">As extensões de domínio que você já conhece: .com, .br, .org...</p>
+
+    <p>Os <strong>TLDs (Top-Level Domains)</strong> são os domínios de mais alto nível — ficam logo abaixo da raiz na hierarquia. São os famosos <code>.com</code>, <code>.br</code>, <code>.org</code> que vemos todo dia.</p>
+
+    <table>
+      <tr>
+        <th>Domínio</th>
+        <th>Significado</th>
+      </tr>
+      <tr>
+        <td><code>.com</code></td>
+        <td>Empresas comerciais (Microsoft, Oracle, IBM, Sun...)</td>
+      </tr>
+      <tr>
+        <td><code>.edu</code></td>
+        <td>Instituições educacionais (UC Berkeley, IBM...)</td>
+      </tr>
+      <tr>
+        <td><code>.gov</code></td>
+        <td>Órgãos do governo dos EUA (NASA, etc.)</td>
+      </tr>
+      <tr>
+        <td><code>.mil</code></td>
+        <td>Instituições militares (US Army, Navy...)</td>
+      </tr>
+      <tr>
+        <td><code>.org</code></td>
+        <td>Organizações não comerciais (Electronic Frontier Foundation, Debian...)</td>
+      </tr>
+      <tr>
+        <td><code>.net</code></td>
+        <td>Infraestrutura de rede (NSINET, UUNET...)</td>
+      </tr>
+      <tr>
+        <td><code>.int</code></td>
+        <td>Organizações internacionais (NATO...)</td>
+      </tr>
+    </table>
+
+    <h3>ccTLDs — Domínios por País</h3>
+    <p>Além dos domínios genéricos, cada país tem seu próprio código de 2 letras definido pela ISO. Exemplos: <code>.br</code> para o Brasil, <code>.ar</code> para a Argentina, <code>.jp</code> para o Japão, <code>.uk</code> para o Reino Unido.</p>
+
+    <div class="callout green">
+      <strong>Por que isso garante unicidade?</strong> Cada organização escolhe um nome único dentro do seu subdomínio. Dentro de <code>.com</code>, só pode existir um <code>novatec</code>. O nome completo <code>www.novatec.com.br</code> é único no mundo inteiro.
+    </div>
+  </section>
+
+  <!-- 8. RESOLUÇÃO -->
+  <section id="resolucao">
+    <h2><span class="icon">🔎</span> Resolução de Nomes</h2>
+    <p class="section-intro">Como os servidores DNS respondem às suas perguntas</p>
+
+    <p>Os servidores DNS são capazes de resolver nomes de dois modos: consultando a si mesmos (quando são a autoridade sobre aquele domínio) ou perguntando para outros servidores DNS quando não sabem a resposta.</p>
+
+    <h3>Pesquisa Direta (Forward Lookup)</h3>
+    <p>É o tipo mais comum — você fornece um <strong>nome</strong> e quer o <strong>endereço IP</strong>.</p>
+
+    <div class="flow">
+      <div class="flow-step highlight">www.google.com</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">DNS</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight">142.250.79.100</div>
+    </div>
+  </section>
+
+  <!-- 9. REVERSA -->
+  <section id="reversa">
+    <h2><span class="icon">↩️</span> Pesquisa Reversa</h2>
+    <p class="section-intro">Descobrir o nome a partir do endereço IP</p>
+
+    <p>Às vezes você quer saber o <strong>nome</strong> de um host a partir do seu <strong>endereço IP</strong> — o caminho inverso. Isso é usado por servidores de e-mail para verificar a autenticidade de quem enviou uma mensagem, por exemplo.</p>
+
+    <h3>Como funciona tecnicamente?</h3>
+    <p>Existe um domínio especial chamado <strong>in-addr.arpa</strong> criado exclusivamente para esse fim. O truque é que o endereço IP é <strong>invertido</strong> antes de ser consultado.</p>
+
+    <div class="callout purple">
+      <strong>Exemplo:</strong> Para descobrir o nome associado ao IP <code>200.150.240.8</code>, o DNS consulta:<br/><br/>
+      <code>8.240.150.200.in-addr.arpa</code><br/><br/>
+      O IP é escrito de trás para frente porque a hierarquia do DNS lê da direita para a esquerda — e o endereço IP vai do mais geral (200) para o mais específico (8).
+    </div>
+  </section>
+
+  <!-- 10. RECURSIVA -->
+  <section id="recursiva">
+    <h2><span class="icon">🔄</span> Pesquisa Recursiva</h2>
+    <p class="section-intro">Quando o seu servidor DNS faz todo o trabalho por você</p>
+
+    <p>Na pesquisa recursiva, <strong>o cliente faz uma única pergunta</strong> e o servidor DNS faz todo o trabalho de descobrir a resposta — consultando outros servidores se necessário — e devolve a resposta final.</p>
+
+    <div class="card">
+      <div class="card-title">Como acontece na prática</div>
+      <p>Quando você digita <code>www.novatec.com.br</code> no navegador:</p>
+      <br/>
+      <div class="flow" style="flex-direction:column; align-items:flex-start; gap:6px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="color:var(--accent); font-weight:600; min-width:24px;">1.</span>
+          <span style="font-size:0.88rem;">Seu computador pergunta ao <strong>servidor DNS preferencial</strong> (geralmente o do seu provedor)</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="color:var(--accent); font-weight:600; min-width:24px;">2.</span>
+          <span style="font-size:0.88rem;">O servidor DNS verifica sua <strong>zona local</strong> e seu <strong>cache</strong></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="color:var(--accent); font-weight:600; min-width:24px;">3.</span>
+          <span style="font-size:0.88rem;">Se não souber, pergunta a um <strong>Root Server</strong></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="color:var(--accent); font-weight:600; min-width:24px;">4-9.</span>
+          <span style="font-size:0.88rem;">O Root Server indica o servidor do <code>.br</code>, que indica o do <code>.com</code>, que indica o do <code>novatec</code>...</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="color:var(--accent); font-weight:600; min-width:24px;">10.</span>
+          <span style="font-size:0.88rem;">A resposta final chega ao seu computador com o IP do site</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>Cache — acelerando as consultas</h3>
+    <p>Para evitar refazer todo esse caminho a cada consulta, o servidor DNS armazena as respostas em um <strong>cache</strong>. Na próxima vez que alguém perguntar pelo mesmo endereço, ele responde na hora sem precisar consultar ninguém.</p>
+
+    <div class="callout green">
+      <strong>TTL (Time to Live):</strong> Cada resposta do DNS vem com um prazo de validade. Após esse prazo, o cache expira e o servidor precisa consultar novamente. Isso garante que as informações não fiquem desatualizadas para sempre.
+    </div>
+  </section>
+
+  <!-- 11. ITERATIVA -->
+  <section id="iterativa">
+    <h2><span class="icon">🔁</span> Pesquisa Iterativa</h2>
+    <p class="section-intro">Quando o cliente precisa fazer o trabalho</p>
+
+    <p>Na pesquisa iterativa, o servidor DNS não resolve o nome por completo. Em vez disso, ele <strong>indica o próximo servidor a consultar</strong>, e o cliente vai de servidor em servidor até encontrar a resposta.</p>
+
+    <p>Na prática, a maioria das consultas usa uma combinação: o cliente faz uma consulta recursiva ao seu servidor preferencial, e esse servidor usa pesquisa iterativa internamente para chegar à resposta.</p>
+  </section>
+
+  <!-- 12. PRIMÁRIO -->
+  <section id="primario">
+    <h2><span class="icon">👑</span> Servidor Primário</h2>
+    <p class="section-intro">O "chefe" do domínio</p>
+
+    <p>O servidor primário (também chamado de <strong>master</strong>) é a <strong>autoridade máxima</strong> sobre um domínio. É ele que contém o arquivo original com todos os registros daquele domínio — quais são os servidores de e-mail, quais são os subdomínios, quais são os aliases, etc.</p>
+
+    <div class="callout orange">
+      <strong>Importante:</strong> Toda alteração no domínio (adicionar um novo subdomínio, mudar um IP) é feita diretamente no servidor primário. Os outros servidores copiam essas informações do primário.
+    </div>
+  </section>
+
+  <!-- 13. SECUNDÁRIO -->
+  <section id="secundario">
+    <h2><span class="icon">🪞</span> Servidor Secundário</h2>
+    <p class="section-intro">O backup que mantém tudo funcionando</p>
+
+    <p>O servidor secundário (também chamado de <strong>slave</strong>) é uma <strong>cópia</strong> do servidor primário. Ele recebe as informações do primário através de um processo chamado <strong>transferência de zona</strong>, e fica pronto para responder se o primário cair.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">✅ Por que ter um secundário?</div>
+        <p>Alta disponibilidade. Se o servidor primário cair, o secundário continua respondendo às consultas. Seu site não sai do ar.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🔄 Transferência de zona</div>
+        <p>Periodicamente, o secundário copia o arquivo de zona do primário. Quando assume a autoridade, ele copia o arquivo e responde como se fosse o primário.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Dica:</strong> Um servidor pode ser primário para alguns domínios e secundário para outros ao mesmo tempo. Lembre-se de registrar os IPs dos servidores primário e secundário ao criar um domínio — isso permite que o provedor informe os endereços IP rapidamente aos clientes.
+    </div>
+  </section>
+
+  <!-- 14. FORWARDERS -->
+  <section id="forwarders">
+    <h2><span class="icon">📡</span> Encaminhadores (Forwarders)</h2>
+    <p class="section-intro">Delegando consultas para outros servidores</p>
+
+    <p>Um <strong>forwarder</strong> (encaminhador) é um servidor DNS para o qual outro servidor envia consultas que não consegue resolver sozinho. Em vez de fazer pesquisa iterativa diretamente na Internet, o servidor local manda a consulta para o forwarder.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">🔒 Segurança</div>
+        <p>Com forwarders, os servidores internos ficam atrás de um firewall sem exposição direta à Internet. Só o forwarder precisa ter acesso externo.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Performance</div>
+        <p>O forwarder acumula um grande cache de consultas. Toda a rede interna se beneficia desse cache, respondendo mais rápido.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📉 Redução de Tráfego</div>
+        <p>Menos consultas saindo para a Internet, pois o forwarder já tem muitas respostas guardadas no cache.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🛡️ Forwarder Exclusivo</div>
+        <p>É possível configurar para que o servidor local <em>só</em> use o forwarder — nunca acesse a Internet diretamente. Se o forwarder não resolver, retorna erro.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15. ROOT SERVERS -->
+  <section id="root">
+    <h2><span class="icon">🌍</span> Root Servers</h2>
+    <p class="section-intro">Os 13 servidores que sustentam a Internet</p>
+
+    <p>Os <strong>root-servers</strong> são um grupo de <strong>13 servidores</strong> que ficam no topo da hierarquia DNS. Eles são responsáveis por responder consultas sobre todos os TLDs — ou seja, eles sabem quem é o servidor responsável por <code>.com</code>, <code>.br</code>, <code>.org</code>, etc.</p>
+
+    <div class="callout">
+      <strong>Atenção:</strong> "13 servidores" não significa 13 máquinas físicas. Cada um desses 13 está replicado em <strong>dezenas de locais</strong> pelo mundo, totalizando centenas de máquinas. Isso garante altíssima disponibilidade e resistência a falhas.
+    </div>
+
+    <div class="root-grid">
+      <div class="root-card"><div class="letter">A</div><div class="name">a.root-servers.net — 198.41.0.4</div></div>
+      <div class="root-card"><div class="letter">B</div><div class="name">b.root-servers.net — 192.228.79.201</div></div>
+      <div class="root-card"><div class="letter">C</div><div class="name">c.root-servers.net — 192.33.4.12</div></div>
+      <div class="root-card"><div class="letter">D</div><div class="name">d.root-servers.net — 128.8.10.90</div></div>
+      <div class="root-card"><div class="letter">E</div><div class="name">e.root-servers.net — 192.203.230.10</div></div>
+      <div class="root-card"><div class="letter">F</div><div class="name">f.root-servers.net — 192.5.5.241</div></div>
+      <div class="root-card"><div class="letter">G</div><div class="name">g.root-servers.net — 192.112.36.4</div></div>
+      <div class="root-card"><div class="letter">H</div><div class="name">h.root-servers.net — 128.63.2.53</div></div>
+      <div class="root-card"><div class="letter">I</div><div class="name">i.root-servers.net — 192.36.148.17</div></div>
+      <div class="root-card"><div class="letter">J</div><div class="name">j.root-servers.net — 192.58.128.30</div></div>
+      <div class="root-card"><div class="letter">K</div><div class="name">k.root-servers.net — 193.0.14.129</div></div>
+      <div class="root-card"><div class="letter">L</div><div class="name">l.root-servers.net — 199.7.83.42</div></div>
+      <div class="root-card"><div class="letter">M</div><div class="name">m.root-servers.net — 202.12.27.33</div></div>
+    </div>
+
+    <p style="margin-top: 20px;">Quando uma consulta DNS não pode ser resolvida pelo servidor local, ela é direcionada a um root server, que informa qual é o próximo servidor DNS a ser consultado na hierarquia.</p>
+  </section>
+
+</main>
+
+<script>
+  // Highlight active nav item on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('#sidebar nav a');
+
+  function updateActive() {
+    let current = '';
+    sections.forEach(s => {
+      const top = s.getBoundingClientRect().top;
+      if (top <= 80) current = s.id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }
+
+  document.getElementById('main').addEventListener('scroll', updateActive);
+  updateActive();
+
+  // Smooth scroll
+  navLinks.forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+</script>
+</body>
+</html>
